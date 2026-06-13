@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+
+
+<head>
+
+    <script src="https://cdn.botpress.cloud/webchat/v3.6/inject.js"></script>
+<script src="https://files.bpcontent.cloud/2026/06/13/03/20260613032236-KGMLOLDC.js" defer></script>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Salto de la Rana: 8 Regiones del Perú</title>
+    <style>
+        /* Estilos Globales y Diseño de Pantalla Única */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle, #104e5b 0%, #052026 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 10px;
+            color: #fff;
+        }
+
+        .contenedor-principal {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            max-height: 750px;
+            background: linear-gradient(to bottom, #115e6e, #083d47);
+            border-radius: 24px;
+            border: 4px solid #1c8599;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Lienzo de Confeti */
+        #canvas-confeti {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* Pantallas de Estado (Menu, Victoria, Derrota) */
+        .pantalla-estado {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 32, 38, 0.95);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+        }
+
+        .oculto { display: none !important; }
+
+        h1 { font-size: 2rem; color: #4effd4; text-shadow: 0 3px 6px rgba(0,0,0,0.4); margin-bottom: 5px; }
+        h2 { font-size: 1.8rem; color: #ffeb3b; margin-bottom: 15px; }
+        p { color: #b2ebf2; margin-bottom: 20px; font-size: 1rem; line-height: 1.4; }
+
+        /* Selectores de Dificultad */
+        .grupo-dificultad {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 25px;
+        }
+
+        .btn-dificultad {
+            background: #0f515e;
+            border: 2px solid #26c6da;
+            color: white;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-dificultad:hover { background: #17768a; transform: scale(1.03); }
+        .btn-dificultad.activo { background: #00e676; color: #052026; border-color: #fff; }
+
+        .btn-jugar {
+            background: #ff5722;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255,87,34,0.4);
+            transition: transform 0.2s;
+        }
+        .btn-jugar:hover { transform: scale(1.05); }
+
+        /* Cabecera / HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .hud-tiempo { color: #ffeb3b; font-size: 1.2rem; display: flex; align-items: center; gap: 5px; }
+        .hud-vidas { color: #ff5252; font-size: 1.2rem; }
+
+        /* Pregunta */
+        .contenedor-pregunta {
+            padding: 20px 15px;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            min-height: 90px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .texto-pregunta { font-size: 1.1rem; font-weight: bold; line-height: 1.4; color: #e0f7fa; }
+
+        /* Estanque / Escenario de Juego */
+        .estanque {
+            flex-grow: 1;
+            position: relative;
+            background: radial-gradient(ellipse at bottom, #116979 0%, #07343e 100%);
+            margin: 10px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Personaje Rana */
+        #rana {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            font-size: 42px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: left 0.6s cubic-bezier(0.25, 1, 0.5, 1), top 0.6s cubic-bezier(0.25, 1, 0.5, 1), transform 0.5s ease, opacity 0.4s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Animación Hundirse */
+        #rana.hundido {
+            transform: translate(-50%, -50%) scale(0.2) translateY(60px);
+            opacity: 0;
+        }
+
+        /* Hojas de Loto (Opciones) */
+        .hoja-loto {
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            background: radial-gradient(circle at 35% 35%, #388e3c, #1b5e20);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+            line-height: 1.2;
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4), inset 0 -4px 8px rgba(0,0,0,0.3);
+            transform: translate(-50%, -50%);
+            transition: background 0.3s, transform 0.2s;
+            border: 2px dashed rgba(255,255,255,0.2);
+        }
+        /* Muesca natural de la hoja de loto */
+        .hoja-loto::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 45%;
+            width: 0; height: 0;
+            border-style: solid;
+            border-width: 25px 15px 0 15px;
+            border-color: #0d3d47 transparent transparent transparent;
+            pointer-events: none;
+        }
+        .hoja-loto:hover { transform: translate(-50%, -50%) scale(1.05); }
+
+        /* Estados de respuesta en las hojas */
+        .hoja-correcta { background: radial-gradient(circle, #4caf50, #1b5e20) !important; box-shadow: 0 0 20px #4caf50; }
+        .hoja-incorrecta { background: radial-gradient(circle, #f44336, #b71c1c) !important; box-shadow: 0 0 20px #f44336; }
+
+        /* Coordenadas fijas adaptables del estanque (Puntos de salto) */
+        /* Hoja de Inicio (Abajo centro) */
+        .pos-inicio { left: 50%; top: 85%; width: 85px; height: 85px; background: #2e7d32; cursor: default; }
+        .pos-inicio::after { border-color: #07343e transparent transparent transparent; }
+        
+        /* 4 opciones distribuidas en el estanque */
+        .opt-0 { left: 25%; top: 25%; }
+        .opt-1 { left: 75%; top: 25%; }
+        .opt-2 { left: 25%; top: 55%; }
+        .opt-3 { left: 75%; top: 55%; }
+
+        @media (max-height: 600px) {
+            h1 { font-size: 1.5rem; }
+            .texto-pregunta { font-size: 0.95rem; }
+            .hoja-loto { width: 95px; height: 95px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-principal">
+        <canvas id="canvas-confeti"></canvas>
+
+        <!-- MENU DE INICIO -->
+        <div id="pantalla-menu" class="pantalla-estado">
+            <h1>Salto de la Rana</h1>
+            <p>Responde correctamente para ayudar a la rana a saltar de hoja en hoja por las 8 regiones del Perú. ¡Si te equivocas, se hundirá!</p>
+            <h3 style="margin-bottom:10px; color:#b2ebf2;">Selecciona Dificultad:</h3>
+            <div class="grupo-dificultad">
+                <button class="btn-dificultad" id="diff-facil" onclick="setDificultad('facil', 5)">Fácil (5 Preguntas)</button>
+                <button class="btn-dificultad activo" id="diff-medio" onclick="setDificultad('medio', 10)">Medio (10 Preguntas)</button>
+                <button class="btn-dificultad" id="diff-dificil" onclick="setDificultad('dificil', 15)">Difícil (15 Preguntas)</button>
+            </div>
+            <button class="btn-jugar" onclick="iniciarJuego()">¡Iniciar Juego!</button>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="pantalla-resultado" class="pantalla-estado oculto">
+            <h2 id="res-titulo">¡Victoria!</h2>
+            <p id="res-mensaje">Mensaje final de juego aquí.</p>
+            <button class="btn-jugar" onclick="volverAlMenu()">Jugar de Nuevo</button>
+        </div>
+
+        <!-- CONTROL DE JUEGO (HUD) -->
+        <div class="hud">
+            <div>Progreso: <span id="txt-progreso">0/5</span></div>
+            <div class="hud-tiempo">⏱️ <span id="txt-tiempo">20</span>s</div>
+            <div class="hud-vidas">❤️ <span id="txt-vidas">2</span></div>
+        </div>
+
+        <!-- TEXTO DE LA PREGUNTA -->
+        <div class="contenedor-pregunta">
+            <p class="texto-pregunta" id="txt-pregunta">Cargando pregunta...</p>
+        </div>
+
+        <!-- ESCENARIO / ESTANQUE -->
+        <div class="estanque" id="escenario-estanque">
+            <!-- Hoja base estable donde descansa originalmente la rana -->
+            <div class="hoja-loto pos-inicio" id="hoja-origen"></div>
+
+            <!-- Hojas de opciones -->
+            <div class="hoja-loto opt-0" id="hoja0" onclick="procesarSeleccion(0)">A</div>
+            <div class="hoja-loto opt-1" id="hoja1" onclick="procesarSeleccion(1)">B</div>
+            <div class="hoja-loto opt-2" id="hoja2" onclick="procesarSeleccion(2)">C</div>
+            <div class="hoja-loto opt-3" id="hoja3" onclick="procesarSeleccion(3)">D</div>
+
+            <!-- Objeto Rana -->
+            <div id="rana">🐸</div>
+        </div>
+    </div>
+
+    <script>
+        // Banco Completo de 15 Preguntas proveído
+        const bancoPreguntas = [
+            { p: "¿Quién propuso la clasificación de las 8 regiones naturales del Perú?", o: ["Antonio Raimondi", "Javier Pulgar Vidal", "José María Arguedas", "César Vallejo"], r: 1 },
+            { p: "¿Qué criterio principal utilizó Javier Pulgar Vidal para dividir las regiones naturales?", o: ["La cantidad de población", "La producción económica", "La altitud y el clima", "La extensión territorial"], r: 2 },
+            { p: "¿Cuál es la región natural ubicada entre los 0 y 500 m.s.n.m.?", o: ["Yunga", "Puna", "Chala", "Quechua"], r: 2 },
+            { p: "¿En qué región natural predominan las playas y valles costeros?", o: ["Chala", "Suni", "Omagua", "Janca"], r: 0 },
+            { p: "¿Qué región natural es conocida por el cultivo de frutas como la palta y la lúcuma?", o: ["Quechua", "Yunga", "Puna", "Janca"], r: 1 },
+            { p: "¿Cuál es la región natural considerada la principal zona agrícola andina?", o: ["Chala", "Puna", "Quechua", "Omagua"], r: 2 },
+            { p: "¿En qué región natural se cultivan productos como la quinua y la cañihua?", o: ["Suni", "Chala", "Rupa-Rupa", "Omagua"], r: 0 },
+            { p: "¿Qué región natural se caracteriza por la crianza de llamas y alpacas?", o: ["Yunga", "Quechua", "Puna", "Chala"], r: 2 },
+            { p: "¿Cuál es la región natural más alta del Perú?", o: ["Suni", "Puna", "Janca", "Quechua"], r: 2 },
+            { p: "¿Qué característica destaca en la región Janca?", o: ["Bosques tropicales", "Nevados y glaciares", "Playas y lomas", "Cultivos de maíz"], r: 1 },
+            { p: "¿Qué nombre recibe también la Selva Alta?", o: ["Omagua", "Chala", "Rupa-Rupa", "Suni"], r: 2 },
+            { p: "¿Cuál es la principal característica de la región Omagua?", o: ["Clima glacial", "Gran biodiversidad amazónica", "Presencia de nevados", "Actividad minera intensa"], r: 1 },
+            { p: "¿Qué región natural presenta un clima muy frío y seco?", o: ["Puna", "Chala", "Omagua", "Rupa-Rupa"], r: 0 },
+            { p: "¿En qué región natural se ubican la mayoría de ciudades interandinas del Perú?", o: ["Janca", "Quechua", "Omagua", "Chala"], r: 1 },
+            { p: "¿Por qué es importante la clasificación de las 8 regiones naturales?", o: ["Porque divide políticamente al Perú", "Busca comprender la diversidad geográfica", "Porque determina los límites regionales", "Porque organiza los departamentos del Perú"], r: 1 }
+        ];
+
+        // Estado del juego
+        let modoDificultad = 'medio';
+        let limitePreguntas = 10;
+        let preguntasPartida = [];
+        let indiceActual = 0;
+        let vidas = 2;
+        let tiempoRestante = 20;
+        let timerId = null;
+        let bloqueandoAcciones = false;
+
+        // Audio Context para síntesis nativa de sonido (Sin archivos externos)
+        let ctxAudio = null;
+
+        function inicializarAudio() {
+            if (!ctxAudio) {
+                ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function emitirTicTac(alternar) {
+            if (!ctxAudio) return;
+            let osc = ctxAudio.createOscillator();
+            let gain = ctxAudio.createGain();
+            osc.connect(gain);
+            gain.connect(ctxAudio.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(alternar ? 800 : 600, ctxAudio.currentTime);
+            gain.gain.setValueAtTime(0.08, ctxAudio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.05);
+            osc.start();
+            osc.stop(ctxAudio.currentTime + 0.05);
+        }
+
+        function emitirSonidoSalto() {
+            if (!ctxAudio) return;
+            let osc = ctxAudio.createOscillator();
+            let gain = ctxAudio.createGain();
+            osc.connect(gain);
+            gain.connect(ctxAudio.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, ctxAudio.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(450, ctxAudio.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.15, ctxAudio.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, ctxAudio.currentTime + 0.2);
+            osc.start();
+            osc.stop(ctxAudio.currentTime + 0.2);
+        }
+
+        function emitirSonidoHundido() {
+            if (!ctxAudio) return;
+            let osc = ctxAudio.createOscillator();
+            let gain = ctxAudio.createGain();
+            osc.connect(gain);
+            gain.connect(ctxAudio.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, ctxAudio.currentTime);
+            osc.frequency.linearRampToValueAtTime(60, ctxAudio.currentTime + 0.4);
+            gain.gain.setValueAtTime(0.2, ctxAudio.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, ctxAudio.currentTime + 0.4);
+            osc.start();
+            osc.stop(ctxAudio.currentTime + 0.4);
+        }
+
+        function emitirFanfarriaVictoria() {
+            if (!ctxAudio) return;
+            const notas = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // Acorde mayor ascendente
+            notas.forEach((freq, idx) => {
+                setTimeout(() => {
+                    let osc = ctxAudio.createOscillator();
+                    let gain = ctxAudio.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctxAudio.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+                    gain.gain.setValueAtTime(0.12, ctxAudio.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(ctxAudio.currentTime + 0.4);
+                }, idx * 100);
+            });
+        }
+
+        // Selección de dificultad en menú
+        function setDificultad(modo, preguntas) {
+            modoDificultad = modo;
+            limitePreguntas = preguntas;
+            document.querySelectorAll('.btn-dificultad').forEach(btn => btn.classList.remove('activo'));
+            document.getElementById(`diff-${modo}`).classList.add('activo');
+        }
+
+        // Configuración y arranque de partida
+        function iniciarJuego() {
+            inicializarAudio();
+            document.getElementById('pantalla-menu').classList.add('oculto');
+            document.getElementById('pantalla-resultado').classList.add('oculto');
+            
+            vidas = 2;
+            indiceActual = 0;
+            bloqueandoAcciones = false;
+            
+            // Mezclar preguntas aleatoriamente y recortar al límite elegido
+            preguntasPartida = [...bancoPreguntas].sort(() => Math.random() - 0.5).slice(0, limitePreguntas);
+            
+            actualizarHUD();
+            ubicarRanaEnOrigen();
+            cargarPregunta();
+        }
+
+        function ubicarRanaEnOrigen() {
+            const rana = document.getElementById('rana');
+            const hojaOrigen = document.getElementById('hoja-origen');
+            rana.className = ''; // Quitar clases de efectos
+            rana.style.left = hojaOrigen.offsetLeft + "px";
+            rana.style.top = hojaOrigen.offsetTop + "px";
+        }
+
+        function cargarPregunta() {
+            if (indiceActual >= preguntasPartida.length) {
+                finalizarPartida(true);
+                return;
+            }
+
+            bloqueandoAcciones = false;
+            tiempoRestante = 20;
+            document.getElementById('txt-tiempo').innerText = tiempoRestante;
+            document.getElementById('txt-progreso').innerText = `${indiceActual + 1}/${limitePreguntas}`;
+
+            // Resetear estilos visuales de las hojas
+            for (let i = 0; i < 4; i++) {
+                let hoja = document.getElementById(`hoja${i}`);
+                hoja.className = `hoja-loto opt-${i}`;
+            }
+
+            // Inyectar datos de la pregunta
+            let qData = preguntasPartida[indiceActual];
+            document.getElementById('txt-pregunta').innerText = qData.p;
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`hoja${i}`).innerText = qData.o[i];
+            }
+
+            // Temporizador de 20s con sonido alternado de reloj
+            let tickAlternativo = false;
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                tiempoRestante--;
+                document.getElementById('txt-tiempo').innerText = tiempoRestante;
+                emitirTicTac(tickAlternativo);
+                tickAlternativo = !tickAlternativo;
+
+                if (tiempoRestante <= 0) {
+                    clearInterval(timerId);
+                    manejarFalloPorTiempo();
+                }
+            }, 1000);
+        }
+
+        function procesarSeleccion(opcionIndex) {
+            if (bloqueandoAcciones) return;
+            bloqueandoAcciones = true;
+            clearInterval(timerId);
+
+            const qData = preguntasPartida[indiceActual];
+            const rana = document.getElementById('rana');
+            const hojaDestino = document.getElementById(`hoja${opcionIndex}`);
+
+            // Animación física del salto hacia la hoja clickeada
+            emitirSonidoSalto();
+            rana.style.left = hojaDestino.offsetLeft + "px";
+            rana.style.top = hojaDestino.offsetTop + "px";
+
+            setTimeout(() => {
+                if (opcionIndex === qData.r) {
+                    // ¡Correcto!
+                    hojaDestino.classList.add('hoja-correcta');
+                    setTimeout(() => {
+                        indiceActual++;
+                        ubicarRanaEnOrigen();
+                        setTimeout(cargarPregunta, 300);
+                    }, 1200);
+                } else {
+                    // ¡Incorrecto!
+                    hojaDestino.classList.add('hoja-incorrecta');
+                    document.getElementById(`hoja${qData.r}`).classList.add('hoja-correcta'); // Revelar respuesta justa
+                    
+                    setTimeout(() => {
+                        emitirSonidoHundido();
+                        rana.classList.add('hundido'); // Animación CSS de hundirse en agua
+                        
+                        setTimeout(() => {
+                            vidas--;
+                            actualizarHUD();
+                            if (vidas <= 0) {
+                                finalizarPartida(false);
+                            } else {
+                                ubicarRanaEnOrigen();
+                                setTimeout(cargarPregunta, 400);
+                            }
+                        }, 800);
+                    }, 500);
+                }
+            }, 550); // Tiempo exacto que tarda en completarse la curva de salto
+        }
+
+        function manejarFalloPorTiempo() {
+            bloqueandoAcciones = true;
+            const qData = preguntasPartida[indiceActual];
+            const rana = document.getElementById('rana');
+            
+            // Forzar revelación de la correcta
+            document.getElementById(`hoja${qData.r}`).classList.add('hoja-correcta');
+            emitirSonidoHundido();
+            rana.classList.add('hundido');
+
+            setTimeout(() => {
+                vidas--;
+                actualizarHUD();
+                if (vidas <= 0) {
+                    finalizarPartida(false);
+                } else {
+                    ubicarRanaEnOrigen();
+                    setTimeout(cargarPregunta, 400);
+                }
+            }, 1000);
+        }
+
+        function actualizarHUD() {
+            document.getElementById('txt-vidas').innerText = vidas;
+        }
+
+        function finalizarPartida(victoria) {
+            clearInterval(timerId);
+            const pantallaRes = document.getElementById('pantalla-resultado');
+            const titulo = document.getElementById('res-titulo');
+            const mensaje = document.getElementById('res-mensaje');
+            
+            pantallaRes.classList.remove('oculto');
+
+            if (victoria) {
+                titulo.innerText = "¡Felicidades, Ganaste!";
+                titulo.style.color = "#00e676";
+                mensaje.innerText = `Lograste superar con éxito el nivel ${modoDificultad.toUpperCase()} respondiendo las ${limitePreguntas} preguntas sobre la geografía peruana.`;
+                emitirFanfarriaVictoria();
+                activarEfectoConfeti();
+            } else {
+                titulo.innerText = "¡Te has ahogado!";
+                titulo.style.color = "#ff5252";
+                mensaje.innerText = `Te has quedado sin vidas en el nivel ${modoDificultad.toUpperCase()}. ¡Repasa las 8 regiones naturales e inténtalo de nuevo!`;
+            }
+        }
+
+        function volverAlMenu() {
+            desactivarConfeti();
+            document.getElementById('pantalla-resultado').classList.add('oculto');
+            document.getElementById('pantalla-menu').classList.remove('oculto');
+        }
+
+        /* --- MINI SISTEMA DE CONFETI EMBEBIDO (CANVAS) --- */
+        const canvas = document.getElementById("canvas-confeti");
+        const ctxConfeti = canvas.getContext("2d");
+        let particulas = [];
+        let animacionConfetiId = null;
+
+        function ajustarCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', ajustarCanvas);
+
+        function activarEfectoConfeti() {
+            ajustarCanvas();
+            particulas = [];
+            const colores = ["#ffeb3b", "#00e676", "#26c6da", "#ff5722", "#e91e63", "#ffffff"];
+            for (let i = 0; i < 100; i++) {
+                particulas.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: colores[Math.floor(Math.random() * colores.length)],
+                    tilt: Math.random() * 10 - 5,
+                    velocidadY: Math.random() * 3 + 2
+                });
+            }
+            ejecutarBucleConfeti();
+        }
+
+        function ejecutarBucleConfeti() {
+            ctxConfeti.clearRect(0, 0, canvas.width, canvas.height);
+            particulas.forEach((p, index) => {
+                p.y += p.velocidadY;
+                p.x += Math.sin(p.d) * 0.5;
+                p.d += 0.02;
+
+                ctxConfeti.beginPath();
+                ctxConfeti.lineWidth = p.r;
+                ctxConfeti.strokeStyle = p.color;
+                ctxConfeti.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                ctxConfeti.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                ctxConfeti.stroke();
+
+                if (p.y > canvas.height) {
+                    particulas[index] = p;
+                    p.y = -20;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+            animacionConfetiId = requestAnimationFrame(ejecutarBucleConfeti);
+        }
+
+        function desactivarConfeti() {
+            cancelAnimationFrame(animacionConfetiId);
+            ctxConfeti.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    </script>
+</body>
+</html>
